@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dolce Bakery Manager v4</title>
+  <style>
+    :root {
+      --espresso: #3e2723;
+      --cinnamon: #b85d19;
+      --croissant: #d9822b;
+      --cream-bg: #fdf8f2;
+      --card-bg: #ffffff;
+      --warm-tint: #f7ede2;
+      --text-dark: #2c1e16;
+      --text-muted: #7a6658;
+      --border: #e6d5c3;
+      --green: #2e7d32;
+      --red: #c62828;
+      --amber: #ef6c00;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--cream-bg); color: var(--text-dark); padding-bottom: 85px; }
+    header {
+      background: linear-gradient(135deg, var(--espresso), #5d4037);
+      color: #fff8f0; padding: 12px 16px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 3px 8px rgba(62, 39, 35, 0.25);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 17px; letter-spacing: 0.4px; }
+    .brand span { font-size: 21px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .badge {
+      font-size: 10.5px; padding: 4px 9px; border-radius: 20px;
+      background: #2e7d32; color: #fff; font-weight: 700;
+    }
+    .badge.offline { background: var(--croissant); }
+    .lock-btn {
+      font-size: 11px; padding: 4px 9px; border-radius: 20px; border: 1px solid #fff8f0;
+      background: rgba(255,255,255,0.15); color: #fff8f0; font-weight: 700;
+      cursor: pointer; margin: 0; width: auto; box-shadow: none;
+    }
+    .lock-btn.unlocked { background: #2e7d32; border-color: #a5d6a7; }
+    .container { padding: 12px; max-width: 720px; margin: auto; }
+    .card {
+      background: var(--card-bg); border-radius: 14px; padding: 15px;
+      margin-bottom: 14px; box-shadow: 0 2px 8px rgba(62, 39, 35, 0.06);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 12px 0; font-size: 15px; color: var(--espresso);
+      border-bottom: 2px solid var(--warm-tint); padding-bottom: 7px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    }
+    .sub-box {
+      background: #fffaf4; border: 1.5px dashed var(--border);
+      border-radius: 10px; padding: 10px; margin-top: 10px;
+    }
+    .sub-box h3 { margin: 0 0 6px 0; font-size: 13px; color: var(--cinnamon); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .kpi {
+      background: var(--warm-tint); padding: 10px 8px; border-radius: 10px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .kpi .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; }
+    .kpi .val { font-size: 15px; font-weight: 800; margin-top: 4px; color: var(--espresso); }
+    label { display: block; font-size: 11.5px; font-weight: 700; margin: 8px 0 3px; color: var(--text-muted); }
+    input, select, textarea {
+      width: 100%; padding: 9px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-size: 13.5px; background: #fffdfb; color: var(--text-dark);
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--croissant); }
+    button {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 14px;
+      font-weight: 700; cursor: pointer; margin-top: 12px;
+      background: linear-gradient(135deg, var(--cinnamon), var(--croissant));
+      color: #fff; box-shadow: 0 2px 5px rgba(184, 93, 25, 0.3);
+    }
+    button.secondary { background: var(--espresso); box-shadow: none; }
+    button.outline {
+      background: var(--warm-tint); color: var(--espresso);
+      border: 1.5px solid var(--border); box-shadow: none; padding: 9px; font-size: 12.5px;
+    }
+    button.small { padding: 4px 7px; font-size: 10.5px; width: auto; margin-top: 0; border-radius: 6px; }
+    button.danger { background: var(--red); box-shadow: none; }
+    button.edit-btn { background: var(--espresso); box-shadow: none; margin-right: 3px; }
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fffdfb;
+      display: flex; border-top: 1.5px solid var(--border); z-index: 100;
+      box-shadow: 0 -2px 8px rgba(62, 39, 35, 0.08);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1; min-width: 58px; padding: 9px 2px; border: none; background: none;
+      color: var(--text-muted); font-size: 10px; font-weight: 700; margin: 0;
+      border-radius: 0; box-shadow: none; white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--cinnamon); border-top: 3px solid var(--cinnamon); background: var(--warm-tint);
+    }
+    .section { display: none; }
+    .section.active { display: block; }
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 8px; }
+    th, td { padding: 7px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--warm-tint); color: var(--espresso); font-weight: 800; }
+    .pill { padding: 2px 6px; border-radius: 10px; font-size: 10px; font-weight: 800; display: inline-block; margin: 1px 0; }
+    .pill-green { background: #e8f5e9; color: var(--green); }
+    .pill-red { background: #ffebee; color: var(--red); }
+    .pill-yellow { background: #fff3e0; color: var(--amber); }
+    .pill-brown { background: var(--warm-tint); color: var(--espresso); border: 1px solid var(--border); }
+    .note { font-size: 11px; color: var(--text-muted); margin-top: 5px; line-height: 1.4; }
+    .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .sub-btn {
+      flex: 1; padding: 8px; font-size: 12px; margin-top: 0;
+      background: var(--warm-tint); color: var(--espresso); border: 1px solid var(--border); box-shadow: none;
+    }
+    .sub-btn.active { background: var(--espresso); color: #fff; }
+    .lock-banner {
+      background: #fff3e0; border: 1.5px solid var(--croissant); border-radius: 12px;
+      padding: 14px; text-align: center; margin-bottom: 12px;
+    }
+    .lock-banner h3 { margin: 0 0 6px 0; color: var(--espresso); font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>&#129360;</span>
+    <h1>Dolce Bakery</h1>
+  </div>
+  <div class="header-actions">
+    <button id="mgrToggleBtn" class="lock-btn" onclick="toggleManagerMode()">Manager: Locked</button>
+    <span id="syncStatus" class="badge offline">Local</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- TAB 1: CASH HANDOVER & DASHBOARD (MILA & ELSH) -->
+  <div id="tab-cash" class="section active">
+    <div class="card">
+      <h2>Today's Bakery Snapshot (<span id="todayLabel"></span>)</h2>
+      <div class="grid-2">
+        <div class="kpi"><div class="lbl">Expected Sales</div><div class="val" id="kpiSales">0 ETB</div></div>
+        <div class="kpi"><div class="lbl">Cashier Uploaded</div><div class="val" id="kpiCashier">0 ETB</div></div>
+        <div class="kpi"><div class="lbl">Baking Cost</div><div class="val" id="kpiCost">0 ETB</div></div>
+        <div class="kpi"><div class="lbl">Leftover & Baker Loss</div><div class="val" id="kpiLoss">0 ETB</div></div>
+      </div>
+      <div class="grid-3" style="margin-top:10px;">
+        <div class="kpi"><div class="lbl">Taken by Mila</div><div class="val" id="kpiMila">0 ETB</div></div>
+        <div class="kpi"><div class="lbl">Taken by Elsh</div><div class="val" id="kpiElsh">0 ETB</div></div>
+        <div class="kpi"><div class="lbl">Low Stock</div><div class="val" id="kpiLowStock">0</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Record Daily Sales Taken (Mila / Elsh)</h2>
+      <div class="grid-2">
+        <div>
+          <label>Date</label>
+          <input type="date" id="cashDate" />
+        </div>
+        <div>
+          <label>Who Took the Money?</label>
+          <select id="cashPerson">
+            <option value="Mila">Mila</option>
+            <option value="Elsh">Elsh</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Shift / Time</label>
+          <select id="cashShift">
+            <option value="Full Day">Full Day</option>
+            <option value="Morning">Morning Shift</option>
+            <option value="Closing">Closing Shift</option>
+          </select>
+        </div>
+        <div>
+          <label>Payment Type</label>
+          <select id="cashMethod">
+            <option value="Cash">Cash</option>
+            <option value="Telebirr / Bank">Telebirr / Bank</option>
+          </select>
+        </div>
+      </div>
+      <label>Actual Money Taken (ETB)</label>
+      <input type="number" id="cashAmount" placeholder="e.g. 8500" />
+      <label>Notes (Optional)</label>
+      <input type="text" id="cashNote" placeholder="e.g. Closing handover" />
+      <button onclick="addCashHandover()">Save Cash Handover</button>
+    </div>
+
+    <div class="card">
+      <h2>Handover Log</h2>
+      <table>
+        <thead><tr><th>Date</th><th>By</th><th>Expected</th><th>Taken</th><th>Diff</th><th></th></tr></thead>
+        <tbody id="cashTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: MANAGEMENT-ONLY BAKER BATCH LOG -->
+  <div id="tab-baker" class="section">
+    <!-- LOCKED VIEW FOR NON-MANAGERS -->
+    <div id="bakerLockedBox" class="lock-banner">
+      <h3>Manager-Only Entry (Baker Production Log)</h3>
+      <p class="note">Only Management can log or edit Baker ingredients, returns, and baked quantities. Staff can view the recorded batches below.</p>
+      <button class="secondary" style="max-width:240px; margin:10px auto 0;" onclick="toggleManagerMode()">Unlock Manager Mode (PIN)</button>
+    </div>
+
+    <!-- UNLOCKED MANAGER FORM (CREATE OR EDIT) -->
+    <div id="bakerManagerForm" class="card" style="display:none;">
+      <h2>
+        <span id="bakerFormTitle">Management: Log Baker Batch</span>
+        <button id="cancelEditBakerBtn" class="small outline" style="display:none;" onclick="cancelEditBaker()">Cancel Edit</button>
+      </h2>
+      <div class="grid-3">
+        <div>
+          <label>Date</label>
+          <input type="date" id="bakerDate" />
+        </div>
+        <div>
+          <label>Time</label>
+          <input type="time" id="bakerTime" />
+        </div>
+        <div>
+          <label>Baker Name</label>
+          <input type="text" id="bakerName" value="Head Baker" />
+        </div>
+      </div>
+
+      <!-- STEP A: ADD MULTIPLE INGREDIENTS -->
+      <div class="sub-box">
+        <h3>1. Ingredients Used & Returns (Add Multiple)</h3>
+        <div class="grid-2">
+          <div>
+            <label>Ingredient</label>
+            <select id="bakerIngSelect" onchange="autoFillBakerUnit()"></select>
+          </div>
+          <div>
+            <label>Unit</label>
+            <select id="bakerUnit">
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="L">L</option>
+              <option value="ml">ml</option>
+              <option value="pcs">pcs</option>
+              <option value="pack">pack</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label>Qty Used</label>
+            <input type="number" id="bakerQtyUsed" value="0" min="0" step="0.1" />
+          </div>
+          <div>
+            <label>Returned Qty</label>
+            <input type="number" id="bakerQtyRet" value="0" min="0" step="0.1" />
+          </div>
+          <div>
+            <label>Return Type</label>
+            <select id="bakerRetStatus">
+              <option value="None">No Return</option>
+              <option value="Good">Good (+Stock)</option>
+              <option value="Spoiled">Spoiled (Loss)</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="outline" onclick="addBakerDraftIng()">+ Add Ingredient to Batch</button>
+        <div id="draftIngList"></div>
+      </div>
+
+      <!-- STEP B: ADD PRODUCTS BAKED IN THIS BATCH -->
+      <div class="sub-box">
+        <h3>2. Products Baked in This Batch (Add Multiple)</h3>
+        <div class="grid-2">
+          <div>
+            <label>Product Baked</label>
+            <select id="bakerProdSelect"></select>
+          </div>
+          <div>
+            <label>Quantity Baked</label>
+            <input type="number" id="bakerProdQty" value="0" min="0" />
+          </div>
+        </div>
+        <button type="button" class="outline" onclick="addBakerDraftProd()">+ Add Baked Product to Batch</button>
+        <div id="draftProdList"></div>
+      </div>
+
+      <label>Batch Notes (Optional)</label>
+      <input type="text" id="bakerNote" placeholder="e.g. Morning oven run 1" />
+      <button id="saveBakerBtn" onclick="saveBakerBatch()">Save Baker Batch (Updates Stock & Sales Log)</button>
+      <p class="note">Management entry: automatically adjusts Raw Stock and updates today's Daily Bake & Count.</p>
+    </div>
+
+    <div class="card">
+      <h2>Recorded Baker Batches</h2>
+      <table>
+        <thead><tr><th>Time / Baker</th><th>Ingredients Used & Returns</th><th>Products Baked</th><th>Actions</th></tr></thead>
+        <tbody id="bakerTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: CASHIER UPLOAD & DAILY PRODUCT LOG -->
+  <div id="tab-daily" class="section">
+    <div class="sub-tabs">
+      <button class="sub-btn active" id="btnSubUpload" onclick="toggleDailySub('upload')">Upload Cashier Sales</button>
+      <button class="sub-btn" id="btnSubManual" onclick="toggleDailySub('manual')">Daily Bake & Count</button>
+    </div>
+
+    <!-- SUB-VIEW A: CASHIER UPLOAD -->
+    <div id="sub-upload">
+      <div class="card">
+        <h2>Upload Daily Sales from Cashier</h2>
+        <p class="note">Select a CSV file from the cashier OR paste daily sales lines below (Format: <b>Product Name, Qty Sold, Total ETB</b>).</p>
+        <div class="grid-2">
+          <div>
+            <label>Sales Date</label>
+            <input type="date" id="uploadDate" />
+          </div>
+          <div>
+            <label>Cashier Name</label>
+            <input type="text" id="uploadCashierName" placeholder="e.g. Selam" />
+          </div>
+        </div>
+
+        <label>Option 1: Select CSV File from Phone</label>
+        <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCsvFile(event)" />
+
+        <label>Option 2: Paste Cashier Sales Text / Edit Rows</label>
+        <textarea id="cashierPasteBox" rows="5" placeholder="Butter Croissant, 25, 2125&#10;Chocolate Muffin, 18, 1350&#10;Sourdough Loaf, 10, 1400"></textarea>
+
+        <div class="grid-2">
+          <button class="outline" onclick="downloadSampleCsv()">Download Sample CSV</button>
+          <button onclick="processCashierUpload()">Import Cashier Sales</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Cashier Uploaded Sales History</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Cashier</th><th>Product</th><th>Sold</th><th>Total</th><th></th></tr></thead>
+          <tbody id="cashierUploadTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUB-VIEW B: MANUAL BAKE COUNT -->
+    <div id="sub-manual" style="display:none;">
+      <div class="card">
+        <h2>Daily Bake & Leftover Count (No-POS)</h2>
+        <div class="grid-2">
+          <div>
+            <label>Date</label>
+            <input type="date" id="prodDate" />
+          </div>
+          <div>
+            <label>Bakery Item</label>
+            <select id="prodSelect"></select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div>
+            <label>Opening</label>
+            <input type="number" id="prodOpen" value="0" min="0" />
+          </div>
+          <div>
+            <label>Baked (+)</label>
+            <input type="number" id="prodBaked" value="0" min="0" />
+          </div>
+          <div>
+            <label>Leftover</label>
+            <input type="number" id="prodLeft" value="0" min="0" />
+          </div>
+        </div>
+        <button onclick="addDailyLog()">Save Daily Product Count</button>
+      </div>
+
+      <div class="card">
+        <h2>Daily Bake & Sales History</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Item</th><th>Baked</th><th>Left</th><th>Sold</th><th>Sales</th><th></th></tr></thead>
+          <tbody id="dailyTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: LEFTOVERS & RETURNS -->
+  <div id="tab-leftovers" class="section">
+    <div class="card">
+      <h2>Log Unsold Leftovers & Customer Returns</h2>
+      <div class="grid-2">
+        <div>
+          <label>Date</label>
+          <input type="date" id="leftDate" />
+        </div>
+        <div>
+          <label>Bakery Item</label>
+          <select id="leftProduct"></select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Type</label>
+          <select id="leftType">
+            <option value="Unsold Leftover">Unsold Leftover</option>
+            <option value="Customer Return">Customer Return</option>
+            <option value="Kitchen Damage">Kitchen Damage</option>
+          </select>
+        </div>
+        <div>
+          <label>Quantity</label>
+          <input type="number" id="leftQty" value="1" min="1" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Action Taken</label>
+          <select id="leftAction">
+            <option value="Discarded">Discarded / Waste</option>
+            <option value="50% Off Next Day">50% Off Next Day</option>
+            <option value="Returned to Stock">Returned to Stock</option>
+          </select>
+        </div>
+        <div>
+          <label>Cash Recovered (ETB)</label>
+          <input type="number" id="leftRecovered" value="0" min="0" />
+        </div>
+      </div>
+      <button onclick="addLeftover()">Save Leftover / Return</button>
+    </div>
+
+    <div class="card">
+      <h2>Loss & Return History</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Action</th><th>Loss</th><th></th></tr></thead>
+        <tbody id="leftTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 5: RAW STOCK & LOW ALERTS -->
+  <div id="tab-stock" class="section">
+    <div class="card">
+      <h2>Raw Ingredients & Packaging Stock</h2>
+      <div class="grid-2">
+        <div>
+          <label>Ingredient / Supply</label>
+          <input type="text" id="stockName" placeholder="e.g. Pastry Flour" />
+        </div>
+        <div>
+          <label>Unit</label>
+          <select id="stockUnit">
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">L</option>
+            <option value="pcs">pcs</option>
+            <option value="pack">pack</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div>
+          <label>Current Stock</label>
+          <input type="number" id="stockQty" placeholder="e.g. 40" step="0.1" />
+        </div>
+        <div>
+          <label>Min Alert</label>
+          <input type="number" id="stockMin" placeholder="e.g. 50" step="0.1" />
+        </div>
+        <div>
+          <label>Cost/Unit</label>
+          <input type="number" id="stockCost" placeholder="e.g. 85" />
+        </div>
+      </div>
+      <button onclick="addOrUpdateStock()">Save Stock Item</button>
+    </div>
+
+    <div class="card">
+      <h2>Stock Status & Low Alerts</h2>
+      <table>
+        <thead><tr><th>Item</th><th>Stock</th><th>Min</th><th>Status</th><th></th></tr></thead>
+        <tbody id="stockTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 6: MENU COSTING, MANAGER PIN & FIREBASE -->
+  <div id="tab-menu" class="section">
+    <div class="card">
+      <h2>Manager Security PIN</h2>
+      <p class="note">Default Manager PIN is <b>1234</b>. Unlock Manager Mode from the top header to log or edit Baker batches, change menu prices, or update PIN.</p>
+      <div class="grid-2">
+        <div>
+          <label>New 4-Digit Manager PIN</label>
+          <input type="number" id="newPinInput" placeholder="e.g. 2580" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="secondary" onclick="updateManagerPin()">Change Manager PIN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Bakery Menu & Cost Setup</h2>
+      <label>Product Name</label>
+      <input type="text" id="menuName" placeholder="e.g. Almond Croissant" />
+      <div class="grid-2">
+        <div>
+          <label>Total Unit Cost (ETB)</label>
+          <input type="number" id="menuCost" placeholder="e.g. 40" />
+        </div>
+        <div>
+          <label>Selling Price (ETB)</label>
+          <input type="number" id="menuPrice" placeholder="e.g. 95" />
+        </div>
+      </div>
+      <button onclick="addProduct()">Add to Dolce Menu</button>
+      <table>
+        <thead><tr><th>Product</th><th>Cost</th><th>Price</th><th>Margin</th><th></th></tr></thead>
+        <tbody id="menuTable"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Firebase Live Cloud Sync</h2>
+      <p class="note">Paste your Firebase Realtime Database URL below (example: https://your-project.firebaseio.com) to sync live across Management, Mila's, Elsh's, and the Cashier's phones.</p>
+      <label>Firebase Realtime Database URL</label>
+      <input type="text" id="firebaseUrl" placeholder="https://your-project.firebaseio.com" />
+      <button class="secondary" onclick="saveFirebaseUrl()">Connect Firebase</button>
+    </div>
+  </div>
+
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('cash', this)">Cash</button>
+  <button class="tab-btn" onclick="switchTab('baker', this)">Baker (Mgr)</button>
+  <button class="tab-btn" onclick="switchTab('daily', this)">Sales/Upload</button>
+  <button class="tab-btn" onclick="switchTab('leftovers', this)">Leftovers</button>
+  <button class="tab-btn" onclick="switchTab('stock', this)">Stock</button>
+  <button class="tab-btn" onclick="switchTab('menu', this)">Menu/Sync</button>
+</nav>
+
+<script>
+  const nowObj = new Date();
+  const todayStr = nowObj.toISOString().split("T")[0];
+  const nowTimeStr = nowObj.toTimeString().slice(0, 5);
+
+  document.getElementById("todayLabel").innerText = todayStr;
+  ["cashDate", "prodDate", "leftDate", "bakerDate", "uploadDate"].forEach(id => {
+    document.getElementById(id).value = todayStr;
+  });
+  document.getElementById("bakerTime").value = nowTimeStr;
+
+  let state = JSON.parse(localStorage.getItem("dolce_bakery_data_v4")) || {
+    managerPin: "1234",
+    products: [
+      { id: "p1", name: "Butter Croissant", cost: 38, price: 85 },
+      { id: "p2", name: "Chocolate Muffin", cost: 34, price: 75 },
+      { id: "p3", name: "Cinnamon Roll", cost: 42, price: 95 },
+      { id: "p4", name: "Sourdough Loaf", cost: 62, price: 140 },
+      { id: "p5", name: "Black Forest Slice", cost: 75, price: 160 }
+    ],
+    dailyLogs: [],
+    cashierUploads: [],
+    bakerBatches: [],
+    cashLogs: [],
+    leftovers: [],
+    stock: [
+      { id: "s1", name: "Pastry Flour", unit: "kg", qty: 45, min: 50, cost: 85 },
+      { id: "s2", name: "Unsalted Butter", unit: "kg", qty: 8, min: 10, cost: 620 },
+      { id: "s3", name: "White Sugar", unit: "kg", qty: 30, min: 20, cost: 95 },
+      { id: "s4", name: "Fresh Eggs", unit: "pcs", qty: 180, min: 120, cost: 14 },
+      { id: "s5", name: "Cake Boxes", unit: "pcs", qty: 12, min: 15, cost: 35 }
+    ]
+  };
+
+  let isManagerUnlocked = false;
+  let editingBakerBatchId = null;
+  let draftIngs = [];
+  let draftProds = [];
+
+  let fbUrl = localStorage.getItem("dolce_firebase_url") || "";
+  document.getElementById("firebaseUrl").value = fbUrl;
+
+  // MANAGER LOCK / UNLOCK LOGIC
+  function toggleManagerMode() {
+    if (isManagerUnlocked) {
+      isManagerUnlocked = false;
+      cancelEditBaker();
+      updateManagerUI();
+      return;
+    }
+    const entered = prompt("Enter Management 4-Digit PIN (Default: 1234):");
+    if (entered === null) return;
+    if (entered.trim() === String(state.managerPin || "1234")) {
+      isManagerUnlocked = true;
+      updateManagerUI();
+    } else {
+      alert("Incorrect Manager PIN.");
+    }
+  }
+
+  function updateManagerPin() {
+    if (!isManagerUnlocked) {
+      return alert("Unlock Manager Mode from the top header first.");
+    }
+    const newPin = document.getElementById("newPinInput").value.trim();
+    if (newPin.length < 4) return alert("Enter at least a 4-digit PIN.");
+    state.managerPin = newPin;
+    document.getElementById("newPinInput").value = "";
+    syncSave();
+    alert("Manager PIN updated to " + newPin);
+  }
+
+  function updateManagerUI() {
+    const btn = document.getElementById("mgrToggleBtn");
+    const lockBox = document.getElementById("bakerLockedBox");
+    const mgrForm = document.getElementById("bakerManagerForm");
+
+    if (isManagerUnlocked) {
+      btn.innerText = "Manager: Unlocked";
+      btn.classList.add("unlocked");
+      lockBox.style.display = "none";
+      mgrForm.style.display = "block";
+    } else {
+      btn.innerText = "Manager: Locked";
+      btn.classList.remove("unlocked");
+      lockBox.style.display = "block";
+      mgrForm.style.display = "none";
+    }
+    renderAll();
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + tabId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function toggleDailySub(mode) {
+    document.getElementById("sub-upload").style.display = mode === "upload" ? "block" : "none";
+    document.getElementById("sub-manual").style.display = mode === "manual" ? "block" : "none";
+    document.getElementById("btnSubUpload").classList.toggle("active", mode === "upload");
+    document.getElementById("btnSubManual").classList.toggle("active", mode === "manual");
+  }
+
+  async function syncSave() {
+    localStorage.setItem("dolce_bakery_data_v4", JSON.stringify(state));
+    renderAll();
+    if (fbUrl) {
+      try {
+        const cleanUrl = fbUrl.replace(/\/$/, "") + "/dolceDataV4.json";
+        const res = await fetch(cleanUrl, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state)
+        });
+        setBadge(res.ok);
+      } catch (e) {
+        setBadge(false);
+      }
+    }
+  }
+
+  async function syncLoad() {
+    if (!fbUrl) return;
+    try {
+      const cleanUrl = fbUrl.replace(/\/$/, "") + "/dolceDataV4.json";
+      const res = await fetch(cleanUrl);
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && remote.products) {
+          state = {
+            managerPin: remote.managerPin || "1234",
+            products: remote.products || [],
+            dailyLogs: remote.dailyLogs || [],
+            cashierUploads: remote.cashierUploads || [],
+            bakerBatches: remote.bakerBatches || [],
+            cashLogs: remote.cashLogs || [],
+            leftovers: remote.leftovers || [],
+            stock: remote.stock || []
+          };
+          localStorage.setItem("dolce_bakery_data_v4", JSON.stringify(state));
+          renderAll();
+        }
+        setBadge(true);
+      }
+    } catch (e) {
+      setBadge(false);
+    }
+  }
+
+  function setBadge(online) {
+    const b = document.getElementById("syncStatus");
+    b.innerText = online ? "Firebase" : "Local";
+    b.className = online ? "badge" : "badge offline";
+  }
+
+  function saveFirebaseUrl() {
+    fbUrl = document.getElementById("firebaseUrl").value.trim();
+    localStorage.setItem("dolce_firebase_url", fbUrl);
+    if (fbUrl) {
+      syncLoad().then(() => syncSave());
+      alert("Connected to Firebase!");
+    } else {
+      setBadge(false);
+      alert("Switched to Local Mode.");
+    }
+  }
+
+  // BAKER MULTI-INGREDIENT & PRODUCT BATCH LOGIC (MANAGEMENT CREATE + EDIT)
+  function autoFillBakerUnit() {
+    const stockId = document.getElementById("bakerIngSelect").value;
+    const item = state.stock.find(s => s.id === stockId);
+    if (item && item.unit) {
+      document.getElementById("bakerUnit").value = item.unit;
+    }
+  }
+
+  function addBakerDraftIng() {
+    const stockId = document.getElementById("bakerIngSelect").value;
+    const stockItem = state.stock.find(s => s.id === stockId);
+    if (!stockItem) return alert("Add ingredients in Stock tab first.");
+
+    const qtyUsed = parseFloat(document.getElementById("bakerQtyUsed").value) || 0;
+    const unit = document.getElementById("bakerUnit").value;
+    const qtyRet = parseFloat(document.getElementById("bakerQtyRet").value) || 0;
+    const retStatus = document.getElementById("bakerRetStatus").value;
+
+    if (qtyUsed <= 0 && qtyRet <= 0) return alert("Enter Qty Used or Returned Qty.");
+
+    draftIngs.push({
+      stockId: stockItem.id,
+      name: stockItem.name,
+      unit: unit,
+      qtyUsed: qtyUsed,
+      qtyRet: qtyRet,
+      retStatus: retStatus,
+      unitCost: stockItem.cost || 0
+    });
+
+    document.getElementById("bakerQtyUsed").value = 0;
+    document.getElementById("bakerQtyRet").value = 0;
+    document.getElementById("bakerRetStatus").value = "None";
+    renderDraftLists();
+  }
+
+  function removeDraftIng(idx) {
+    draftIngs.splice(idx, 1);
+    renderDraftLists();
+  }
+
+  function addBakerDraftProd() {
+    const prodId = document.getElementById("bakerProdSelect").value;
+    const prod = state.products.find(p => p.id === prodId);
+    if (!prod) return alert("Add products in Menu/Sync tab first.");
+
+    const qty = parseInt(document.getElementById("bakerProdQty").value) || 0;
+    if (qty <= 0) return alert("Enter Quantity Baked.");
+
+    const existing = draftProds.find(p => p.prodId === prod.id);
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      draftProds.push({
+        prodId: prod.id,
+        name: prod.name,
+        qty: qty,
+        cost: prod.cost,
+        price: prod.price
+      });
+    }
+
+    document.getElementById("bakerProdQty").value = 0;
+    renderDraftLists();
+  }
+
+  function removeDraftProd(idx) {
+    draftProds.splice(idx, 1);
+    renderDraftLists();
+  }
+
+  function renderDraftLists() {
+    const ingContainer = document.getElementById("draftIngList");
+    if (draftIngs.length === 0) {
+      ingContainer.innerHTML = '<p class="note">No ingredients added to this batch yet.</p>';
+    } else {
+      ingContainer.innerHTML = '<table><thead><tr><th>Ingredient</th><th>Used</th><th>Return</th><th></th></tr></thead><tbody>' +
+        draftIngs.map((ing, i) => {
+          const retTxt = ing.qtyRet > 0 ? ing.qtyRet + ' ' + ing.unit + ' (' + ing.retStatus + ')' : '-';
+          return '<tr><td><b>' + ing.name + '</b></td><td>' + ing.qtyUsed + ' ' + ing.unit + '</td><td>' + retTxt + '</td>' +
+            '<td><button type="button" class="small danger" onclick="removeDraftIng(' + i + ')">X</button></td></tr>';
+        }).join("") + '</tbody></table>';
+    }
+
+    const prodContainer = document.getElementById("draftProdList");
+    if (draftProds.length === 0) {
+      prodContainer.innerHTML = '<p class="note">No baked products added to this batch yet.</p>';
+    } else {
+      prodContainer.innerHTML = '<table><thead><tr><th>Product Baked</th><th>Qty</th><th></th></tr></thead><tbody>' +
+        draftProds.map((p, i) =>
+          '<tr><td><b>' + p.name + '</b></td><td>' + p.qty + ' pcs</td>' +
+          '<td><button type="button" class="small danger" onclick="removeDraftProd(' + i + ')">X</button></td></tr>'
+        ).join("") + '</tbody></table>';
+    }
+  }
+
+  function applyBatchInventoryEffect(batchObj, direction) {
+    // direction = 1 to apply (deduct stock, add baked products); -1 to reverse (when editing/deleting)
+    (batchObj.ingredients || []).forEach(ing => {
+      const stockItem = state.stock.find(s => s.id === ing.stockId || s.name === ing.name);
+      let netDeduct = ing.qtyUsed;
+      if (ing.retStatus === "Good") {
+        netDeduct = Math.max(0, ing.qtyUsed - ing.qtyRet);
+      }
+      if (stockItem) {
+        stockItem.qty = Math.max(0, parseFloat((stockItem.qty - (direction * netDeduct)).toFixed(2)));
+      }
+    });
+
+    (batchObj.products || []).forEach(bp => {
+      const existingLog = state.dailyLogs.find(d => d.date === batchObj.date && d.name === bp.name);
+      if (existingLog) {
+        existingLog.baked = Math.max(0, existingLog.baked + (direction * bp.qty));
+        existingLog.sold = Math.max(0, (existingLog.open + existingLog.baked) - existingLog.left);
+        existingLog.revenue = existingLog.sold * bp.price;
+        existingLog.cost = existingLog.baked * bp.cost;
+      } else if (direction === 1) {
+        state.dailyLogs.unshift({
+          id: "d" + Date.now() + "_" + bp.prodId,
+          date: batchObj.date,
+          name: bp.name,
+          open: 0,
+          baked: bp.qty,
+          left: 0,
+          sold: bp.qty,
+          revenue: bp.qty * bp.price,
+          cost: bp.qty * bp.cost
+        });
+      }
+    });
+  }
+
+  function startEditBakerBatch(batchId) {
+    if (!isManagerUnlocked) return alert("Unlock Manager Mode first.");
+    const batch = state.bakerBatches.find(b => b.id === batchId);
+    if (!batch) return;
+
+    editingBakerBatchId = batch.id;
+    document.getElementById("bakerDate").value = batch.date;
+    document.getElementById("bakerTime").value = batch.time;
+    document.getElementById("bakerName").value = batch.baker;
+    document.getElementById("bakerNote").value = batch.note || "";
+
+    draftIngs = JSON.parse(JSON.stringify(batch.ingredients || []));
+    draftProds = JSON.parse(JSON.stringify(batch.products || []));
+
+    document.getElementById("bakerFormTitle").innerText = "Editing Baker Batch (" + batch.date + ")";
+    document.getElementById("saveBakerBtn").innerText = "Update Baker Batch";
+    document.getElementById("cancelEditBakerBtn").style.display = "inline-block";
+
+    renderDraftLists();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEditBaker() {
+    editingBakerBatchId = null;
+    draftIngs = [];
+    draftProds = [];
+    document.getElementById("bakerNote").value = "";
+    document.getElementById("bakerFormTitle").innerText = "Management: Log Baker Batch";
+    document.getElementById("saveBakerBtn").innerText = "Save Baker Batch (Updates Stock & Sales Log)";
+    document.getElementById("cancelEditBakerBtn").style.display = "none";
+    renderDraftLists();
+  }
+
+  function deleteBakerBatch(batchId) {
+    if (!isManagerUnlocked) return alert("Unlock Manager Mode to delete a Baker batch.");
+    const batch = state.bakerBatches.find(b => b.id === batchId);
+    if (!batch) return;
+    if (!confirm("Delete this baker batch and restore its ingredient stock?")) return;
+
+    applyBatchInventoryEffect(batch, -1);
+    state.bakerBatches = state.bakerBatches.filter(b => b.id !== batchId);
+    if (editingBakerBatchId === batchId) cancelEditBaker();
+    syncSave();
+  }
+
+  function saveBakerBatch() {
+    if (!isManagerUnlocked) return alert("Only Management can save Baker batches.");
+    if (draftIngs.length === 0 && draftProds.length === 0) {
+      return alert("Please add at least one ingredient used or one product baked first.");
+    }
+
+    const date = document.getElementById("bakerDate").value;
+    const time = document.getElementById("bakerTime").value || nowTimeStr;
+    const baker = document.getElementById("bakerName").value.trim() || "Head Baker";
+    const note = document.getElementById("bakerNote").value.trim();
+
+    let totalWasteLoss = 0;
+    draftIngs.forEach(ing => {
+      if (ing.retStatus === "Spoiled") {
+        totalWasteLoss += ing.qtyRet * ing.unitCost;
+      }
+    });
+
+    // If editing an existing batch, reverse its old stock/product numbers first
+    if (editingBakerBatchId) {
+      const oldBatch = state.bakerBatches.find(b => b.id === editingBakerBatchId);
+      if (oldBatch) {
+        applyBatchInventoryEffect(oldBatch, -1);
+        oldBatch.date = date;
+        oldBatch.time = time;
+        oldBatch.baker = baker;
+        oldBatch.ingredients = [...draftIngs];
+        oldBatch.products = [...draftProds];
+        oldBatch.wasteLoss = totalWasteLoss;
+        oldBatch.note = note;
+        applyBatchInventoryEffect(oldBatch, 1);
+      }
+      cancelEditBaker();
+      syncSave();
+      alert("Baker batch updated! Stock and baked counts adjusted.");
+      return;
+    }
+
+    const newBatch = {
+      id: "bb" + Date.now(),
+      date: date,
+      time: time,
+      baker: baker,
+      ingredients: [...draftIngs],
+      products: [...draftProds],
+      wasteLoss: totalWasteLoss,
+      note: note
+    };
+
+    applyBatchInventoryEffect(newBatch, 1);
+    state.bakerBatches.unshift(newBatch);
+
+    draftIngs = [];
+    draftProds = [];
+    document.getElementById("bakerNote").value = "";
+    renderDraftLists();
+    syncSave();
+    alert("Baker batch saved! Raw stock & daily baked product counts updated.");
+  }
+
+  // CASHIER UPLOAD LOGIC
+  function handleCsvFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById("cashierPasteBox").value = e.target.result;
+    };
+    reader.readAsText(file);
+  }
+
+  function downloadSampleCsv() {
+    const csvContent = "Product Name,Qty Sold,Total ETB\nButter Croissant,25,2125\nChocolate Muffin,18,1350\nCinnamon Roll,15,1425\nSourdough Loaf,10,1400";
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "dolce_cashier_sample.csv";
+    link.click();
+  }
+
+  function processCashierUpload() {
+    const date = document.getElementById("uploadDate").value;
+    const cashier = document.getElementById("uploadCashierName").value.trim() || "Cashier";
+    const rawText = document.getElementById("cashierPasteBox").value.trim();
+    if (!rawText) return alert("Please select a CSV file or paste cashier sales lines first.");
+
+    const lines = rawText.split(/\r?\n/);
+    let importedCount = 0;
+
+    lines.forEach(line => {
+      const parts = line.split(",").map(p => p.trim());
+      if (parts.length < 2) return;
+      const prodName = parts[0];
+      const qtySold = parseFloat(parts[1]);
+      if (!prodName || isNaN(qtySold) || prodName.toLowerCase().includes("product")) return;
+
+      const menuProd = state.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+      const totalEtb = parts.length >= 3 && !isNaN(parseFloat(parts[2]))
+        ? parseFloat(parts[2])
+        : (menuProd ? qtySold * menuProd.price : 0);
+
+      state.cashierUploads.unshift({
+        id: "u" + Date.now() + "_" + importedCount,
+        date,
+        cashier,
+        product: prodName,
+        qty: qtySold,
+        total: totalEtb
+      });
+      importedCount++;
+    });
+
+    if (importedCount === 0) {
+      return alert("No valid rows found. Use format: Product Name, Qty Sold, Total ETB");
+    }
+
+    document.getElementById("cashierPasteBox").value = "";
+    document.getElementById("csvFileInput").value = "";
+    syncSave();
+    alert("Imported " + importedCount + " sales rows from " + cashier + "!");
+  }
+
+  // MENU, MANUAL LOGS, CASH, LEFTOVERS & STOCK
+  function addProduct() {
+    const name = document.getElementById("menuName").value.trim();
+    const cost = parseFloat(document.getElementById("menuCost").value) || 0;
+    const price = parseFloat(document.getElementById("menuPrice").value) || 0;
+    if (!name || price <= 0) return alert("Enter product name and selling price.");
+    state.products.push({ id: "p" + Date.now(), name, cost, price });
+    document.getElementById("menuName").value = "";
+    document.getElementById("menuCost").value = "";
+    document.getElementById("menuPrice").value = "";
+    syncSave();
+  }
+
+  function addDailyLog() {
+    const date = document.getElementById("prodDate").value;
+    const prodId = document.getElementById("prodSelect").value;
+    const prod = state.products.find(p => p.id === prodId);
+    if (!prod) return alert("Add a product in Menu/Sync first.");
+    const open = parseInt(document.getElementById("prodOpen").value) || 0;
+    const baked = parseInt(document.getElementById("prodBaked").value) || 0;
+    const left = parseInt(document.getElementById("prodLeft").value) || 0;
+    const sold = Math.max(0, (open + baked) - left);
+    const revenue = sold * prod.price;
+    const cost = baked * prod.cost;
+
+    state.dailyLogs.unshift({ id: "d" + Date.now(), date, name: prod.name, open, baked, left, sold, revenue, cost });
+    document.getElementById("prodOpen").value = 0;
+    document.getElementById("prodBaked").value = 0;
+    document.getElementById("prodLeft").value = 0;
+    syncSave();
+  }
+
+  function addCashHandover() {
+    const date = document.getElementById("cashDate").value;
+    const person = document.getElementById("cashPerson").value;
+    const shift = document.getElementById("cashShift").value;
+    const method = document.getElementById("cashMethod").value;
+    const taken = parseFloat(document.getElementById("cashAmount").value);
+    const note = document.getElementById("cashNote").value.trim();
+    if (isNaN(taken)) return alert("Enter the amount taken.");
+
+    const uploadedSum = state.cashierUploads
+      .filter(u => u.date === date)
+      .reduce((sum, u) => sum + u.total, 0);
+    const manualSum = state.dailyLogs
+      .filter(l => l.date === date)
+      .reduce((sum, l) => sum + l.revenue, 0);
+    const expected = uploadedSum > 0 ? uploadedSum : manualSum;
+
+    state.cashLogs.unshift({ id: "c" + Date.now(), date, person, shift, method, expected, taken, note });
+    document.getElementById("cashAmount").value = "";
+    document.getElementById("cashNote").value = "";
+    syncSave();
+  }
+
+  function addLeftover() {
+    const date = document.getElementById("leftDate").value;
+    const prodId = document.getElementById("leftProduct").value;
+    const prod = state.products.find(p => p.id === prodId);
+    if (!prod) return;
+    const type = document.getElementById("leftType").value;
+    const qty = parseInt(document.getElementById("leftQty").value) || 0;
+    const action = document.getElementById("leftAction").value;
+    const recovered = parseFloat(document.getElementById("leftRecovered").value) || 0;
+    const netLoss = action === "Returned to Stock" ? 0 : Math.max(0, (qty * prod.cost) - recovered);
+
+    state.leftovers.unshift({ id: "l" + Date.now(), date, name: prod.name, type, qty, action, netLoss });
+    document.getElementById("leftQty").value = 1;
+    document.getElementById("leftRecovered").value = 0;
+    syncSave();
+  }
+
+  function addOrUpdateStock() {
+    const name = document.getElementById("stockName").value.trim();
+    const unit = document.getElementById("stockUnit").value;
+    const qty = parseFloat(document.getElementById("stockQty").value);
+    const min = parseFloat(document.getElementById("stockMin").value);
+    const cost = parseFloat(document.getElementById("stockCost").value) || 0;
+    if (!name || isNaN(qty) || isNaN(min)) return alert("Fill in ingredient name, current stock, and minimum level.");
+
+    const existing = state.stock.find(s => s.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.unit = unit;
+      existing.qty = qty;
+      existing.min = min;
+      existing.cost = cost;
+    } else {
+      state.stock.push({ id: "s" + Date.now(), name, unit, qty, min, cost });
+    }
+    document.getElementById("stockName").value = "";
+    document.getElementById("stockQty").value = "";
+    document.getElementById("stockMin").value = "";
+    document.getElementById("stockCost").value = "";
+    syncSave();
+  }
+
+  function deleteItem(collection, id) {
+    state[collection] = state[collection].filter(item => item.id !== id);
+    syncSave();
+  }
+
+  function renderAll() {
+    const prodOptions = state.products.map(p => '<option value="' + p.id + '">' + p.name + ' (' + p.price + ' ETB)</option>').join("");
+    document.getElementById("prodSelect").innerHTML = prodOptions;
+    document.getElementById("leftProduct").innerHTML = prodOptions;
+    document.getElementById("bakerProdSelect").innerHTML = prodOptions;
+
+    const ingOptions = state.stock.map(s => '<option value="' + s.id + '">' + s.name + ' (' + s.qty + ' ' + (s.unit || '') + ')</option>').join("");
+    document.getElementById("bakerIngSelect").innerHTML = ingOptions;
+
+    // KPIs for today
+    const todayManualSales = state.dailyLogs.filter(l => l.date === todayStr).reduce((s, l) => s + l.revenue, 0);
+    const todayCashierSales = state.cashierUploads.filter(u => u.date === todayStr).reduce((s, u) => s + u.total, 0);
+    const todayCost = state.dailyLogs.filter(l => l.date === todayStr).reduce((s, l) => s + l.cost, 0);
+    const todayLeftLoss = state.leftovers.filter(l => l.date === todayStr).reduce((s, l) => s + l.netLoss, 0);
+    const todayBakerLoss = state.bakerBatches.filter(b => b.date === todayStr).reduce((s, b) => s + (b.wasteLoss || 0), 0);
+    const lowCount = state.stock.filter(s => s.qty <= s.min).length;
+    const milaTotal = state.cashLogs.filter(c => c.person === "Mila").reduce((s, c) => s + c.taken, 0);
+    const elshTotal = state.cashLogs.filter(c => c.person === "Elsh").reduce((s, c) => s + c.taken, 0);
+
+    document.getElementById("kpiSales").innerText = todayManualSales.toLocaleString() + " ETB";
+    document.getElementById("kpiCashier").innerText = todayCashierSales.toLocaleString() + " ETB";
+    document.getElementById("kpiCost").innerText = todayCost.toLocaleString() + " ETB";
+    document.getElementById("kpiLoss").innerText = (todayLeftLoss + todayBakerLoss).toLocaleString() + " ETB";
+    document.getElementById("kpiLowStock").innerText = lowCount;
+    document.getElementById("kpiMila").innerText = milaTotal.toLocaleString() + " ETB";
+    document.getElementById("kpiElsh").innerText = elshTotal.toLocaleString() + " ETB";
+
+    // Cash Table
+    document.getElementById("cashTable").innerHTML = state.cashLogs.map(c => {
+      const diff = c.taken - c.expected;
+      const cls = diff === 0 ? "pill-green" : (diff < 0 ? "pill-red" : "pill-yellow");
+      const sign = diff >= 0 ? "+" : "";
+      return '<tr>' +
+        '<td>' + c.date + '<br><span class="note">' + c.shift + '</span></td>' +
+        '<td><b>' + c.person + '</b><br><span class="note">' + c.method + '</span></td>' +
+        '<td>' + c.expected.toLocaleString() + '</td>' +
+        '<td><b>' + c.taken.toLocaleString() + '</b></td>' +
+        '<td><span class="pill ' + cls + '">' + sign + diff.toLocaleString() + '</span></td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'cashLogs\',\'' + c.id + '\')">X</button></td>' +
+      '</tr>';
+    }).join("");
+
+    // Baker Multi-Ingredient & Product Batches Table (Edit/Delete only when Manager Unlocked)
+    document.getElementById("bakerTable").innerHTML = state.bakerBatches.map(b => {
+      const ingHtml = (b.ingredients || []).map(i => {
+        const retTag = i.qtyRet > 0
+          ? ' <span class="pill ' + (i.retStatus === "Spoiled" ? "pill-red" : "pill-green") + '">Ret: ' + i.qtyRet + i.unit + '</span>'
+          : '';
+        return '<div>• <b>' + i.name + '</b>: ' + i.qtyUsed + ' ' + i.unit + retTag + '</div>';
+      }).join("") || '<span class="note">-</span>';
+
+      const prodHtml = (b.products || []).map(p =>
+        '<span class="pill pill-brown">' + p.name + ' × ' + p.qty + '</span>'
+      ).join("<br>") || '<span class="note">-</span>';
+
+      const actionHtml = isManagerUnlocked
+        ? '<button class="small edit-btn" onclick="startEditBakerBatch(\'' + b.id + '\')">Edit</button>' +
+          '<button class="small danger" onclick="deleteBakerBatch(\'' + b.id + '\')">X</button>'
+        : '<span class="note">Locked</span>';
+
+      return '<tr>' +
+        '<td><b>' + b.date + '</b><br><span class="note">' + b.time + '<br>' + b.baker + '</span></td>' +
+        '<td>' + ingHtml + (b.note ? '<div class="note"><i>' + b.note + '</i></div>' : '') + '</td>' +
+        '<td>' + prodHtml + '</td>' +
+        '<td>' + actionHtml + '</td>' +
+      '</tr>';
+    }).join("");
+
+    // Cashier Upload Table
+    document.getElementById("cashierUploadTable").innerHTML = state.cashierUploads.map(u =>
+      '<tr>' +
+        '<td>' + u.date + '</td>' +
+        '<td>' + u.cashier + '</td>' +
+        '<td><b>' + u.product + '</b></td>' +
+        '<td>' + u.qty + '</td>' +
+        '<td><b>' + u.total.toLocaleString() + '</b></td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'cashierUploads\',\'' + u.id + '\')">X</button></td>' +
+      '</tr>'
+    ).join("");
+
+    // Manual Daily Product Table
+    document.getElementById("dailyTable").innerHTML = state.dailyLogs.map(d =>
+      '<tr>' +
+        '<td>' + d.date + '</td>' +
+        '<td><b>' + d.name + '</b></td>' +
+        '<td>' + d.baked + '</td>' +
+        '<td>' + d.left + '</td>' +
+        '<td><b>' + d.sold + '</b></td>' +
+        '<td>' + d.revenue.toLocaleString() + '</td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'dailyLogs\',\'' + d.id + '\')">X</button></td>' +
+      '</tr>'
+    ).join("");
+
+    // Leftovers Table
+    document.getElementById("leftTable").innerHTML = state.leftovers.map(l =>
+      '<tr>' +
+        '<td>' + l.date + '</td>' +
+        '<td><b>' + l.name + '</b><br><span class="note">' + l.type + '</span></td>' +
+        '<td>' + l.qty + '</td>' +
+        '<td>' + l.action + '</td>' +
+        '<td><b>' + l.netLoss.toLocaleString() + '</b></td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'leftovers\',\'' + l.id + '\')">X</button></td>' +
+      '</tr>'
+    ).join("");
+
+    // Stock Table
+    document.getElementById("stockTable").innerHTML = state.stock.map(s => {
+      const isLow = s.qty <= s.min;
+      const u = s.unit || "";
+      return '<tr>' +
+        '<td><b>' + s.name + '</b></td>' +
+        '<td>' + s.qty + ' ' + u + '</td>' +
+        '<td>' + s.min + ' ' + u + '</td>' +
+        '<td><span class="pill ' + (isLow ? 'pill-red' : 'pill-green') + '">' + (isLow ? 'LOW STOCK' : 'OK') + '</span></td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'stock\',\'' + s.id + '\')">X</button></td>' +
+      '</tr>';
+    }).join("");
+
+    // Menu Table
+    document.getElementById("menuTable").innerHTML = state.products.map(p => {
+      const margin = p.price > 0 ? Math.round(((p.price - p.cost) / p.price) * 100) : 0;
+      return '<tr>' +
+        '<td><b>' + p.name + '</b></td>' +
+        '<td>' + p.cost + '</td>' +
+        '<td>' + p.price + '</td>' +
+        '<td>' + margin + '%</td>' +
+        '<td><button class="small danger" onclick="deleteItem(\'products\',\'' + p.id + '\')">X</button></td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  renderAll();
+  renderDraftLists();
+  autoFillBakerUnit();
+  if (fbUrl) syncLoad();
+</script>
+</body>
+</html>
