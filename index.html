@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Dolce Bakery Operations</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3E2723">
+<style>
+  :root {
+    --espresso: #3E2723;
+    --espresso-light: #5D4037;
+    --gold: #D4A373;
+    --gold-dark: #B08050;
+    --cream: #FAF6F0;
+    --card: #FFFFFF;
+    --text: #2C1E1B;
+    --muted: #795548;
+    --border: #E6D8C8;
+    --success: #2E7D32;
+    --danger: #C62828;
+    --warning: #EF6C00;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--cream); color: var(--text); padding-bottom: 70px; }
+  header { background: var(--espresso); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  header h1 { margin: 0; font-size: 1.15rem; color: var(--gold); letter-spacing: 0.5px; }
+  .sync-badge { font-size: 0.75rem; background: rgba(255,255,255,0.12); padding: 4px 8px; border-radius: 12px; }
+  .container { max-width: 960px; margin: 0 auto; padding: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 5px rgba(62,39,35,0.05); }
+  .card h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--espresso); border-bottom: 1px solid var(--border); padding-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px; }
+  .kpi .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+  .kpi .val { font-size: 1.25rem; font-weight: 700; color: var(--espresso); margin-top: 4px; }
+  label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--muted); margin: 8px 0 4px; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #FFFDFB; }
+  button { background: var(--espresso); color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  button:active { opacity: 0.85; }
+  button.gold { background: var(--gold); color: var(--espresso); }
+  button.danger { background: var(--danger); color: #fff; }
+  button.sm { padding: 6px 10px; font-size: 0.8rem; margin-top: 0; }
+  .tabs { display: flex; overflow-x: auto; background: var(--espresso-light); padding: 6px; gap: 6px; position: sticky; top: 50px; z-index: 99; }
+  .tab-btn { background: transparent; color: #EFEBE9; padding: 8px 12px; border-radius: 8px; margin: 0; white-space: nowrap; font-size: 0.85rem; }
+  .tab-btn.active { background: var(--gold); color: var(--espresso); font-weight: 700; }
+  .section { display: none; }
+  .section.active { display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 700; }
+  .alert-box { background: #FFF3E0; border-left: 4px solid var(--warning); padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 0.85rem; }
+  #loginScreen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--espresso); padding: 20px; }
+  .login-card { background: var(--cream); padding: 26px; border-radius: 16px; width: 100%; max-width: 380px; border: 2px solid var(--gold); }
+  .login-card h1 { margin: 0 0 6px; color: var(--espresso); }
+  .err { color: var(--danger); font-size: 0.85rem; margin-top: 8px; font-weight: 600; }
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; background: var(--card); padding: 10px; border-radius: 10px; border: 1px solid var(--border); }
+  .filter-bar > div { flex: 1; min-width: 120px; }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h1>Dolce Bakery</h1>
+    <p style="margin:0 0 14px; color:var(--muted); font-size:0.9rem;">Sign in with your manager or staff account</p>
+    <label>Email</label>
+    <input type="email" id="loginEmail" placeholder="mila@dolcebakery.com" autocomplete="email">
+    <label>Password</label>
+    <input type="password" id="loginPass" placeholder="••••••••">
+    <button style="width:100%; margin-top:16px;" onclick="handleLogin()">Sign In</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+</div>
+
+<div id="appScreen" style="display:none;">
+  <header>
+    <div>
+      <h1>Dolce Bakery</h1>
+      <div id="userRoleLabel" style="font-size:0.72rem; color:#D7CCC8;"></div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <span id="syncStatus" class="sync-badge">Synced</span>
+      <button class="sm gold" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('dashboard', this)">Dashboard</button>
+    <button class="tab-btn" onclick="showTab('handover', this)">Handover</button>
+    <button class="tab-btn" onclick="showTab('sales', this)">Sales & Bake</button>
+    <button class="tab-btn" onclick="showTab('expenses', this)">Expenses</button>
+    <button class="tab-btn" onclick="showTab('batching', this)">Batching (PIN)</button>
+    <button class="tab-btn" onclick="showTab('stock', this)">Stock & Loss</button>
+    <button class="tab-btn" onclick="showTab('settings', this)">Settings</button>
+  </div>
+
+  <div class="container">
+    <div class="filter-bar">
+      <div>
+        <label style="margin-top:0;">Filter Mode</label>
+        <select id="filterMode" onchange="renderAll()">
+          <option value="day">Specific Date</option>
+          <option value="month">Entire Month</option>
+          <option value="all">All Time</option>
+        </select>
+      </div>
+      <div>
+        <label style="margin-top:0;">Date / Month</label>
+        <input type="date" id="filterDate" onchange="renderAll()">
+      </div>
+      <div>
+        <button class="sm gold" onclick="resetFilterToday()">Today</button>
+      </div>
+    </div>
+
+    <div id="lowStockBanner"></div>
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard" class="section active">
+      <div class="grid-4">
+        <div class="kpi"><div class="label">Total Sales</div><div class="val" id="kpiSales">0 ETB</div></div>
+        <div class="kpi"><div class="label">Daily Expenses</div><div class="val" id="kpiExpenses">0 ETB</div></div>
+        <div class="kpi" style="border-left-color:var(--success);"><div class="label">Net Profit</div><div class="val" id="kpiProfit">0 ETB</div></div>
+        <div class="kpi" style="border-left-color:var(--espresso);"><div class="label">Handover Total</div><div class="val" id="kpiHandover">0 ETB</div></div>
+      </div>
+
+      <div class="card">
+        <h2>End-of-Day Closing Report</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="gold" onclick="copyClosingSummary()">Copy WhatsApp Summary</button>
+          <button onclick="sendClosingTelegram()">Send to Telegram</button>
+          <button class="sm" onclick="exportCSV()">Export CSV</button>
+        </div>
+        <pre id="closingPreview" style="background:var(--cream); padding:10px; border-radius:8px; font-size:0.8rem; white-space:pre-wrap; margin-top:10px; border:1px solid var(--border);"></pre>
+      </div>
+    </div>
+
+    <!-- HANDOVER -->
+    <div id="tab-handover" class="section">
+      <div class="card">
+        <h2>Cash & Telebirr/Bank Handover</h2>
+        <div class="grid-2">
+          <div>
+            <label>Staff Member</label>
+            <select id="hoStaff">
+              <option value="Mila">Mila</option>
+              <option value="Elsh">Elsh</option>
+            </select>
+          </div>
+          <div>
+            <label>Date</label>
+            <input type="date" id="hoDate">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Cash Taken (ETB)</label>
+            <input type="number" id="hoCash" placeholder="0">
+          </div>
+          <div>
+            <label>Telebirr / Bank (ETB)</label>
+            <input type="number" id="hoDigital" placeholder="0">
+          </div>
+        </div>
+        <label>Notes</label>
+        <input type="text" id="hoNote" placeholder="Optional shift note">
+        <button onclick="addHandover()">Record Handover</button>
+      </div>
+
+      <div class="card">
+        <h2>Handover Breakdown</h2>
+        <div id="handoverSummary" style="font-size:0.9rem; margin-bottom:10px;"></div>
+        <table>
+          <thead><tr><th>Date</th><th>Staff</th><th>Cash</th><th>Telebirr/Bank</th><th>Total</th><th></th></tr></thead>
+          <tbody id="handoverTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SALES & BAKE -->
+    <div id="tab-sales" class="section">
+      <div class="card">
+        <h2>Cashier Daily Sales Upload (CSV / Paste)</h2>
+        <p style="font-size:0.8rem; color:var(--muted); margin:0 0 6px;">Format: Product, Qty, Total ETB (one per line)</p>
+        <input type="date" id="salesDate" style="margin-bottom:8px;">
+        <input type="file" accept=".csv,.txt" onchange="loadSalesFile(event)" style="margin-bottom:8px;">
+        <textarea id="salesPaste" rows="4" placeholder="Croissant, 25, 2500&#10;Baklava, 10, 1800"></textarea>
+        <button onclick="importSales()">Save Sales Entries</button>
+      </div>
+
+      <div class="card">
+        <h2>No-POS Daily Bake & Count</h2>
+        <div class="grid-2">
+          <div><label>Product</label><input type="text" id="bcProd" placeholder="e.g. Cinnamon Roll"></div>
+          <div><label>Unit Price (ETB)</label><input type="number" id="bcPrice" placeholder="100"></div>
+        </div>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr;">
+          <div><label>Opening</label><input type="number" id="bcOpen" value="0"></div>
+          <div><label>Baked</label><input type="number" id="bcBaked" value="0"></div>
+          <div><label>Leftover</label><input type="number" id="bcLeft" value="0"></div>
+        </div>
+        <button class="gold" onclick="calcAndSaveBake()">Calculate Sold & Add to Sales</button>
+      </div>
+
+      <div class="card">
+        <h2>Sales Log</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Total ETB</th><th></th></tr></thead>
+          <tbody id="salesTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="tab-expenses" class="section">
+      <div class="card">
+        <h2>Log Daily Cost / Expense</h2>
+        <div class="grid-2">
+          <div>
+            <label>Date</label>
+            <input type="date" id="expDate">
+          </div>
+          <div>
+            <label>Category</label>
+            <select id="expCat">
+              <option value="Utilities">Utilities (Power/Water)</option>
+              <option value="Transport">Transport / Delivery</option>
+              <option value="Extra Supplies">Extra Supplies</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div><label>Description</label><input type="text" id="expDesc" placeholder="e.g. Generator fuel"></div>
+          <div><label>Amount (ETB)</label><input type="number" id="expAmt" placeholder="0"></div>
+        </div>
+        <button onclick="addExpense()">Save Expense</button>
+      </div>
+
+      <div class="card">
+        <h2>Expense Log</h2>
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead>
+          <tbody id="expenseTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BATCHING -->
+    <div id="tab-batching" class="section">
+      <div id="pinLockBox" class="card">
+        <h2>Management Baker Batching</h2>
+        <p style="font-size:0.85rem; color:var(--muted);">Enter Manager PIN to log batches and auto-deduct raw stock.</p>
+        <input type="password" id="pinInput" placeholder="Enter PIN (default 1234)">
+        <button onclick="unlockBatching()">Unlock Batching</button>
+      </div>
+
+      <div id="batchingContent" style="display:none;">
+        <div class="card">
+          <h2>Log Baker Batch</h2>
+          <div class="grid-2">
+            <div><label>Date</label><input type="date" id="batchDate"></div>
+            <div><label>Baked Product & Qty</label><input type="text" id="batchProd" placeholder="e.g. 40 Croissants"></div>
+          </div>
+          <label>Ingredients Used (Format: Item, Qty, Unit - one per line)</label>
+          <textarea id="batchIng" rows="3" placeholder="Flour, 5, kg&#10;Butter, 2, kg"></textarea>
+          <button onclick="saveBatch()">Save Batch & Deduct Stock</button>
+        </div>
+        <div class="card">
+          <h2>Batch History</h2>
+          <table>
+            <thead><tr><th>Date</th><th>Product</th><th>Ingredients</th><th></th></tr></thead>
+            <tbody id="batchTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- STOCK & LOSS -->
+    <div id="tab-stock" class="section">
+      <div class="card">
+        <h2>Raw Stock Inventory</h2>
+        <div class="grid-2" style="grid-template-columns:2fr 1fr 1fr 1fr;">
+          <div><label>Item</label><input type="text" id="stkName" placeholder="Flour"></div>
+          <div><label>Qty</label><input type="number" id="stkQty" placeholder="50"></div>
+          <div><label>Unit</label><input type="text" id="stkUnit" placeholder="kg"></div>
+          <div><label>Min Alert</label><input type="number" id="stkMin" placeholder="10"></div>
+        </div>
+        <button onclick="upsertStock()">Add / Update Stock</button>
+        <table>
+          <thead><tr><th>Ingredient</th><th>In Stock</th><th>Min Alert</th><th></th></tr></thead>
+          <tbody id="stockTable"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Leftovers & Returns Loss Logger</h2>
+        <div class="grid-2">
+          <div><label>Item</label><input type="text" id="lossItem" placeholder="Item name"></div>
+          <div><label>Qty / Reason</label><input type="text" id="lossReason" placeholder="3 pcs - expired"></div>
+        </div>
+        <button class="danger" onclick="addLoss()">Log Loss</button>
+        <table>
+          <thead><tr><th>Date</th><th>Item</th><th>Details</th></tr></thead>
+          <tbody id="lossTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="tab-settings" class="section">
+      <div class="card">
+        <h2>Telegram Bot Notifications (Saved Securely in Firebase)</h2>
+        <p style="font-size:0.8rem; color:var(--muted);">Stored in your authenticated Firebase database so your token is never exposed in public GitHub code.</p>
+        <label>Telegram Bot Token</label>
+        <input type="password" id="tgToken" placeholder="123456789:ABCdef...">
+        <label>Telegram Chat ID</label>
+        <input type="text" id="tgChatId" placeholder="-100123456789 or your user ID">
+        <div style="display:flex; gap:8px;">
+          <button onclick="saveTelegramSettings()">Save Telegram Settings</button>
+          <button class="gold" onclick="testTelegram()">Test Alert</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Manager PIN & Data Backup</h2>
+        <label>Change Manager PIN</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="newPinInput" placeholder="New 4-digit PIN">
+          <button class="sm" onclick="changePin()">Update PIN</button>
+        </div>
+        <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;">
+        <button class="gold" onclick="downloadBackup()">Download JSON Backup</button>
+        <input type="file" accept=".json" onchange="restoreBackup(event)" style="margin-top:10px;">
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const FIREBASE_API_KEY = "AIzaSyBZUslMnrXRz2vQZo3w01hp1FnPFmckBSI";
+const DB_URL = "https://dolce-bakery-f4f86-default-rtdb.firebaseio.com";
+const NL = String.fromCharCode(10);
+const CR = String.fromCharCode(13);
+
+let auth = { idToken: "", refreshToken: "", email: "" };
+let db = {
+  sales: [],
+  expenses: [],
+  handovers: [],
+  batches: [],
+  stock: {},
+  losses: [],
+  settings: { pin: "1234", tgToken: "", tgChatId: "" }
+};
+let batchUnlocked = false;
+
+function todayStr() {
+  return new Date().toISOString().split("T")[0];
+}
+
+function initDates() {
+  const t = todayStr();
+  ["filterDate", "hoDate", "salesDate", "expDate", "batchDate"].forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.value = t;
+  });
+}
+
+async function handleLogin() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPass").value;
+  const errEl = document.getElementById("loginErr");
+  errEl.textContent = "Signing in...";
+
+  try {
+    const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + FIREBASE_API_KEY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error ? data.error.message : "Login failed");
+    }
+    auth = { idToken: data.idToken, refreshToken: data.refreshToken, email: data.email };
+    localStorage.setItem("dolce_auth", JSON.stringify(auth));
+    errEl.textContent = "";
+    startApp();
+  } catch (e) {
+    errEl.textContent = "Login Error: " + e.message;
+  }
+}
+
+async function refreshAuthToken() {
+  if (!auth.refreshToken) return false;
+  try {
+    const res = await fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE_API_KEY, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refreshToken)
+    });
+    const data = await res.json();
+    if (res.ok && data.id_token) {
+      auth.idToken = data.id_token;
+      auth.refreshToken = data.refresh_token;
+      localStorage.setItem("dolce_auth", JSON.stringify(auth));
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+function logout() {
+  localStorage.removeItem("dolce_auth");
+  location.reload();
+}
+
+async function startApp() {
+  document.getElementById("loginScreen").style.display = "none";
+  document.getElementById("appScreen").style.display = "block";
+  document.getElementById("userRoleLabel").textContent = auth.email;
+  initDates();
+  await loadData();
+  setInterval(refreshAuthToken, 45 * 60 * 1000);
+}
+
+async function loadData() {
+  setSync("Loading...");
+  try {
+    let res = await fetch(DB_URL + "/dolceData.json?auth=" + auth.idToken);
+    if (res.status === 401 && await refreshAuthToken()) {
+      res = await fetch(DB_URL + "/dolceData.json?auth=" + auth.idToken);
+    }
+    const data = await res.json();
+    if (data) {
+      db.sales = data.sales || [];
+      db.expenses = data.expenses || [];
+      db.handovers = data.handovers || [];
+      db.batches = data.batches || [];
+      db.stock = data.stock || {};
+      db.losses = data.losses || [];
+      db.settings = Object.assign({ pin: "1234", tgToken: "", tgChatId: "" }, data.settings || {});
+    }
+    document.getElementById("tgToken").value = db.settings.tgToken || "";
+    document.getElementById("tgChatId").value = db.settings.tgChatId || "";
+    setSync("Synced");
+    renderAll();
+  } catch (e) {
+    setSync("Sync Error");
+  }
+}
+
+async function saveData() {
+  setSync("Saving...");
+  try {
+    let res = await fetch(DB_URL + "/dolceData.json?auth=" + auth.idToken, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(db)
+    });
+    if (res.status === 401 && await refreshAuthToken()) {
+      res = await fetch(DB_URL + "/dolceData.json?auth=" + auth.idToken, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(db)
+      });
+    }
+    setSync("Synced");
+    renderAll();
+  } catch (e) {
+    setSync("Save Failed");
+  }
+}
+
+function setSync(txt) {
+  document.getElementById("syncStatus").textContent = txt;
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll(".section").forEach(function(s) { s.classList.remove("active"); });
+  document.querySelectorAll(".tab-btn").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById("tab-" + name).classList.add("active");
+  if (btn) btn.classList.add("active");
+}
+
+function resetFilterToday() {
+  document.getElementById("filterMode").value = "day";
+  document.getElementById("filterDate").value = todayStr();
+  renderAll();
+}
+
+function matchesFilter(itemDate) {
+  const mode = document.getElementById("filterMode").value;
+  const target = document.getElementById("filterDate").value;
+  if (mode === "all" || !target) return true;
+  if (mode === "day") return itemDate === target;
+  if (mode === "month") return (itemDate || "").slice(0, 7) === target.slice(0, 7);
+  return true;
+}
+
+function renderAll() {
+  const fSales = db.sales.filter(function(x) { return matchesFilter(x.date); });
+  const fExp = db.expenses.filter(function(x) { return matchesFilter(x.date); });
+  const fHo = db.handovers.filter(function(x) { return matchesFilter(x.date); });
+
+  const totalSales = fSales.reduce(function(s, x) { return s + Number(x.total || 0); }, 0);
+  const totalExp = fExp.reduce(function(s, x) { return s + Number(x.amount || 0); }, 0);
+  const netProfit = totalSales - totalExp;
+  const totalHo = fHo.reduce(function(s, x) { return s + Number(x.cash || 0) + Number(x.digital || 0); }, 0);
+
+  document.getElementById("kpiSales").textContent = totalSales.toLocaleString() + " ETB";
+  document.getElementById("kpiExpenses").textContent = totalExp.toLocaleString() + " ETB";
+  document.getElementById("kpiProfit").textContent = netProfit.toLocaleString() + " ETB";
+  document.getElementById("kpiHandover").textContent = totalHo.toLocaleString() + " ETB";
+
+  let milaCash = 0, milaDig = 0, elshCash = 0, elshDig = 0;
+  fHo.forEach(function(h) {
+    if (h.staff === "Mila") { milaCash += Number(h.cash || 0); milaDig += Number(h.digital || 0); }
+    if (h.staff === "Elsh") { elshCash += Number(h.cash || 0); elshDig += Number(h.digital || 0); }
+  });
+  const variance = totalHo - totalSales;
+  document.getElementById("handoverSummary").innerHTML =
+    "<strong>Mila:</strong> " + milaCash.toLocaleString() + " Cash + " + milaDig.toLocaleString() + " Telebirr/Bank = <b>" + (milaCash+milaDig).toLocaleString() + " ETB</b><br>" +
+    "<strong>Elsh:</strong> " + elshCash.toLocaleString() + " Cash + " + elshDig.toLocaleString() + " Telebirr/Bank = <b>" + (elshCash+elshDig).toLocaleString() + " ETB</b><br>" +
+    "<strong>Variance vs Expected Sales:</strong> <span style='color:" + (variance < 0 ? "var(--danger)" : "var(--success)") + "; font-weight:700;'>" + variance.toLocaleString() + " ETB</span>";
+
+  document.getElementById("handoverTable").innerHTML = fHo.map(function(h) {
+    return "<tr><td>" + h.date + "</td><td>" + h.staff + "</td><td>" + h.cash + "</td><td>" + h.digital + "</td><td><b>" + (Number(h.cash)+Number(h.digital)) + "</b></td>" +
+    "<td><button class='sm danger' data-arr='handovers' data-idx='" + db.handovers.indexOf(h) + "' onclick='delBtn(this)'>X</button></td></tr>";
+  }).join("");
+
+  document.getElementById("salesTable").innerHTML = fSales.map(function(s) {
+    return "<tr><td>" + s.date + "</td><td>" + s.product + "</td><td>" + s.qty + "</td><td>" + s.total + "</td>" +
+    "<td><button class='sm danger' data-arr='sales' data-idx='" + db.sales.indexOf(s) + "' onclick='delBtn(this)'>X</button></td></tr>";
+  }).join("");
+
+  document.getElementById("expenseTable").innerHTML = fExp.map(function(e) {
+    return "<tr><td>" + e.date + "</td><td>" + e.category + "</td><td>" + e.desc + "</td><td>" + e.amount + "</td>" +
+    "<td><button class='sm danger' data-arr='expenses' data-idx='" + db.expenses.indexOf(e) + "' onclick='delBtn(this)'>X</button></td></tr>";
+  }).join("");
+
+  document.getElementById("batchTable").innerHTML = db.batches.filter(function(x) { return matchesFilter(x.date); }).map(function(b) {
+    return "<tr><td>" + b.date + "</td><td>" + b.product + "</td><td>" + b.ingredients + "</td>" +
+    "<td><button class='sm danger' data-arr='batches' data-idx='" + db.batches.indexOf(b) + "' onclick='delBtn(this)'>X</button></td></tr>";
+  }).join("");
+
+  const lowItems = [];
+  const stkRows = Object.keys(db.stock).map(function(k) {
+    const it = db.stock[k];
+    const isLow = Number(it.qty) <= Number(it.min);
+    if (isLow) lowItems.push(k + " (" + it.qty + " " + it.unit + ")");
+    return "<tr style='" + (isLow ? "background:#FFEBEE;" : "") + "'><td>" + k + "</td><td><b>" + it.qty + " " + it.unit + "</b></td><td>" + it.min + " " + it.unit + "</td>" +
+      "<td><button class='sm danger' data-key='" + encodeURIComponent(k) + "' onclick='delStockBtn(this)'>X</button></td></tr>";
+  }).join("");
+  document.getElementById("stockTable").innerHTML = stkRows;
+  document.getElementById("lowStockBanner").innerHTML = lowItems.length
+    ? "<div class='alert-box'><strong>Low Stock Alert:</strong> " + lowItems.join(", ") + "</div>" : "";
+
+  document.getElementById("lossTable").innerHTML = db.losses.filter(function(x) { return matchesFilter(x.date); }).map(function(l) {
+    return "<tr><td>" + l.date + "</td><td>" + l.item + "</td><td>" + l.reason + "</td></tr>";
+  }).join("");
+
+  const label = document.getElementById("filterMode").value === "all" ? "All Time" : document.getElementById("filterDate").value;
+  const summary = [
+    "DOLCE BAKERY CLOSING SUMMARY (" + label + ")",
+    "Sales: " + totalSales.toLocaleString() + " ETB",
+    "Expenses: " + totalExp.toLocaleString() + " ETB",
+    "Net Profit: " + netProfit.toLocaleString() + " ETB",
+    "---",
+    "Handovers (" + totalHo.toLocaleString() + " ETB):",
+    "- Mila: " + milaCash.toLocaleString() + " Cash | " + milaDig.toLocaleString() + " Telebirr/Bank",
+    "- Elsh: " + elshCash.toLocaleString() + " Cash | " + elshDig.toLocaleString() + " Telebirr/Bank",
+    "Variance: " + variance.toLocaleString() + " ETB"
+  ].join(NL);
+  document.getElementById("closingPreview").textContent = summary;
+}
+
+function delBtn(el) {
+  const arrName = el.getAttribute("data-arr");
+  const idx = Number(el.getAttribute("data-idx"));
+  if (arrName && idx >= 0 && db[arrName]) {
+    db[arrName].splice(idx, 1);
+    saveData();
+  }
+}
+
+function delStockBtn(el) {
+  const k = decodeURIComponent(el.getAttribute("data-key"));
+  if (k) {
+    delete db.stock[k];
+    saveData();
+  }
+}
+
+async function addHandover() {
+  const staff = document.getElementById("hoStaff").value;
+  const date = document.getElementById("hoDate").value || todayStr();
+  const cash = Number(document.getElementById("hoCash").value || 0);
+  const digital = Number(document.getElementById("hoDigital").value || 0);
+  const note = document.getElementById("hoNote").value.trim();
+  if (!cash && !digital) return alert("Enter Cash or Telebirr/Bank amount.");
+  db.handovers.unshift({ date: date, staff: staff, cash: cash, digital: digital, note: note });
+  document.getElementById("hoCash").value = "";
+  document.getElementById("hoDigital").value = "";
+  document.getElementById("hoNote").value = "";
+  await saveData();
+  const msg = [
+    "*New Handover (" + date + ")*",
+    "Staff: " + staff,
+    "Cash: " + cash + " ETB",
+    "Telebirr/Bank: " + digital + " ETB",
+    "Total: " + (cash + digital) + " ETB"
+  ].join(NL);
+  sendTelegramMsg(msg);
+}
+
+function loadSalesFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) { document.getElementById("salesPaste").value = e.target.result; };
+  reader.readAsText(file);
+}
+
+function importSales() {
+  const date = document.getElementById("salesDate").value || todayStr();
+  const raw = document.getElementById("salesPaste").value.trim();
+  if (!raw) return;
+  const lines = raw.split(NL);
+  let count = 0;
+  lines.forEach(function(line) {
+    const cleanLine = line.split(CR).join("");
+    const parts = cleanLine.split(",");
+    if (parts.length >= 3) {
+      const product = parts[0].trim();
+      const qty = Number(parts[1].trim()) || 0;
+      const total = Number(parts[2].trim()) || 0;
+      if (product && total > 0) {
+        db.sales.unshift({ date: date, product: product, qty: qty, total: total });
+        count++;
+      }
+    }
+  });
+  if (count > 0) {
+    document.getElementById("salesPaste").value = "";
+    saveData();
+    alert("Added " + count + " sales items.");
+  } else {
+    alert("Could not parse lines. Use: Product, Qty, Total ETB");
+  }
+}
+
+function calcAndSaveBake() {
+  const date = document.getElementById("salesDate").value || todayStr();
+  const product = document.getElementById("bcProd").value.trim();
+  const price = Number(document.getElementById("bcPrice").value || 0);
+  const open = Number(document.getElementById("bcOpen").value || 0);
+  const baked = Number(document.getElementById("bcBaked").value || 0);
+  const left = Number(document.getElementById("bcLeft").value || 0);
+  const sold = (open + baked) - left;
+  if (!product || sold <= 0 || price <= 0) return alert("Check product, price, and counts.");
+  db.sales.unshift({ date: date, product: product, qty: sold, total: sold * price });
+  if (left > 0) db.losses.unshift({ date: date, item: product, reason: left + " leftover" });
+  document.getElementById("bcProd").value = "";
+  saveData();
+}
+
+function addExpense() {
+  const date = document.getElementById("expDate").value || todayStr();
+  const category = document.getElementById("expCat").value;
+  const desc = document.getElementById("expDesc").value.trim() || category;
+  const amount = Number(document.getElementById("expAmt").value || 0);
+  if (amount <= 0) return alert("Enter a valid expense amount.");
+  db.expenses.unshift({ date: date, category: category, desc: desc, amount: amount });
+  document.getElementById("expDesc").value = "";
+  document.getElementById("expAmt").value = "";
+  saveData();
+}
+
+function unlockBatching() {
+  const entered = document.getElementById("pinInput").value.trim();
+  if (entered === String(db.settings.pin || "1234")) {
+    batchUnlocked = true;
+    document.getElementById("pinLockBox").style.display = "none";
+    document.getElementById("batchingContent").style.display = "block";
+  } else {
+    alert("Incorrect Manager PIN.");
+  }
+}
+
+async function saveBatch() {
+  const date = document.getElementById("batchDate").value || todayStr();
+  const product = document.getElementById("batchProd").value.trim();
+  const ingRaw = document.getElementById("batchIng").value.trim();
+  if (!product || !ingRaw) return alert("Enter baked product and ingredients.");
+  const lines = ingRaw.split(NL);
+  const lowTriggered = [];
+  lines.forEach(function(line) {
+    const cleanLine = line.split(CR).join("");
+    const p = cleanLine.split(",");
+    if (p.length >= 2) {
+      const name = p[0].trim();
+      const used = Number(p[1].trim()) || 0;
+      const unit = (p[2] || "kg").trim();
+      if (!db.stock[name]) db.stock[name] = { qty: 0, unit: unit, min: 5 };
+      db.stock[name].qty = Math.max(0, Number(db.stock[name].qty) - used);
+      if (db.stock[name].qty <= db.stock[name].min) {
+        lowTriggered.push(name + ": " + db.stock[name].qty + " " + db.stock[name].unit);
+      }
+    }
+  });
+  db.batches.unshift({ date: date, product: product, ingredients: lines.join("; ") });
+  document.getElementById("batchProd").value = "";
+  document.getElementById("batchIng").value = "";
+  await saveData();
+  if (lowTriggered.length) {
+    sendTelegramMsg("*Low Stock Alert*" + NL + lowTriggered.join(NL));
+  }
+}
+
+function upsertStock() {
+  const name = document.getElementById("stkName").value.trim();
+  const qty = Number(document.getElementById("stkQty").value || 0);
+  const unit = document.getElementById("stkUnit").value.trim() || "kg";
+  const min = Number(document.getElementById("stkMin").value || 5);
+  if (!name) return;
+  db.stock[name] = { qty: qty, unit: unit, min: min };
+  document.getElementById("stkName").value = "";
+  saveData();
+}
+
+function addLoss() {
+  const date = todayStr();
+  const item = document.getElementById("lossItem").value.trim();
+  const reason = document.getElementById("lossReason").value.trim();
+  if (!item) return;
+  db.losses.unshift({ date: date, item: item, reason: reason });
+  document.getElementById("lossItem").value = "";
+  document.getElementById("lossReason").value = "";
+  saveData();
+}
+
+function copyClosingSummary() {
+  const text = document.getElementById("closingPreview").textContent;
+  navigator.clipboard.writeText(text).then(function() { alert("Closing summary copied for WhatsApp!"); });
+}
+
+async function sendTelegramMsg(text) {
+  const token = db.settings.tgToken;
+  const chatId = db.settings.tgChatId;
+  if (!token || !chatId) return;
+  try {
+    await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: text, parse_mode: "Markdown" })
+    });
+  } catch (e) {}
+}
+
+async function sendClosingTelegram() {
+  if (!db.settings.tgToken || !db.settings.tgChatId) {
+    return alert("Set your Telegram Bot Token and Chat ID in the Settings tab first.");
+  }
+  const text = document.getElementById("closingPreview").textContent;
+  await sendTelegramMsg(text);
+  alert("Closing report sent to Telegram!");
+}
+
+function saveTelegramSettings() {
+  db.settings.tgToken = document.getElementById("tgToken").value.trim();
+  db.settings.tgChatId = document.getElementById("tgChatId").value.trim();
+  saveData();
+  alert("Telegram settings saved to Firebase.");
+}
+
+async function testTelegram() {
+  db.settings.tgToken = document.getElementById("tgToken").value.trim();
+  db.settings.tgChatId = document.getElementById("tgChatId").value.trim();
+  if (!db.settings.tgToken || !db.settings.tgChatId) return alert("Enter Token and Chat ID first.");
+  await sendTelegramMsg("Dolce Bakery Telegram connection active!");
+  alert("Test message sent! Check your Telegram.");
+}
+
+function changePin() {
+  const p = document.getElementById("newPinInput").value.trim();
+  if (p.length < 4) return alert("PIN must be at least 4 digits.");
+  db.settings.pin = p;
+  document.getElementById("newPinInput").value = "";
+  saveData();
+  alert("Manager PIN updated.");
+}
+
+function exportCSV() {
+  const Q = String.fromCharCode(34);
+  const rows = ["Type,Date,Item_or_Staff,Detail,Amount_ETB"];
+  db.sales.forEach(function(s) { rows.push("Sale," + s.date + "," + Q + s.product + Q + ",Qty " + s.qty + "," + s.total); });
+  db.expenses.forEach(function(e) { rows.push("Expense," + e.date + "," + Q + e.category + Q + "," + Q + e.desc + Q + ",-" + e.amount); });
+  db.handovers.forEach(function(h) { rows.push("Handover," + h.date + "," + Q + h.staff + Q + ",Cash " + h.cash + " / Digital " + h.digital + "," + (Number(h.cash)+Number(h.digital))); });
+  const blob = new Blob([rows.join(NL)], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dolce-bakery-report-" + todayStr() + ".csv";
+  a.click();
+}
+
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dolce-backup-" + todayStr() + ".json";
+  a.click();
+}
+
+function restoreBackup(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      db = JSON.parse(e.target.result);
+      saveData();
+      alert("Backup restored!");
+    } catch (err) {
+      alert("Invalid JSON backup file.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+window.onload = function() {
+  const saved = localStorage.getItem("dolce_auth");
+  if (saved) {
+    auth = JSON.parse(saved);
+    startApp();
+  }
+};
+</script>
+</body>
+</html>
